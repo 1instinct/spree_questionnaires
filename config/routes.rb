@@ -8,3 +8,14 @@ Spree::Core::Engine.add_routes do
     end
   end
 end
+
+Spree::Core::Engine.add_routes do
+  namespace :admin do
+    resources :questionnaires do
+      member do
+        post :activate
+        post :archive
+      end
+    end
+  end
+end

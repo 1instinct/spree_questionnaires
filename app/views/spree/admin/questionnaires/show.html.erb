@@ -1,0 +1,42 @@
+<% content_for :page_title do %>
+  <%= link_to 'Questionnaires', spree.admin_questionnaires_url %> /
+  <%= @questionnaire.name %>
+<% end %>
+
+<% content_for :page_actions do %>
+  <% if can? :update, @questionnaire %>
+    <%= button_to 'Activate', spree.activate_admin_questionnaire_path(@questionnaire), class: 'btn btn-success', disabled: !%w[draft archived].include?(@questionnaire.status) %>
+    <%= button_to 'Archive', spree.archive_admin_questionnaire_path(@questionnaire), class: 'btn btn-outline-secondary', disabled: !%w[draft active].include?(@questionnaire.status) %>
+    <%= button_link_to 'Edit', spree.edit_admin_questionnaire_path(@questionnaire), icon: 'edit.svg' %>
+  <% end %>
+<% end %>
+
+<dl class="row">
+  <dt class="col-3">Key</dt><dd class="col-9"><%= @questionnaire.key %></dd>
+  <dt class="col-3">Status</dt><dd class="col-9"><%= @questionnaire.status %></dd>
+  <dt class="col-3">Surface</dt><dd class="col-9"><%= @questionnaire.surface %></dd>
+  <dt class="col-3">Audience</dt><dd class="col-9"><%= @questionnaire.audience&.name || 'Everyone' %></dd>
+  <dt class="col-3">Reward</dt><dd class="col-9"><code><%= @questionnaire.reward.to_json %></code></dd>
+</dl>
+
+<h5>Answers</h5>
+<% @questionnaire.questions.each do |question| %>
+  <h6><%= question.prompt %> <small class="text-muted">(<%= question.kind %>, <%= pluralize(@answered[question.id].to_i, 'answer') %>)</small></h6>
+  <div class="table-responsive">
+    <table class="table">
+      <thead>
+        <tr><th>Option</th><th>Key</th><th>Tags</th><th>Answers</th></tr>
+      </thead>
+      <tbody>
+        <% question.options.each do |option| %>
+          <tr>
+            <td><%= option.label %></td>
+            <td><%= option.key %></td>
+            <td><%= option.tags.join(', ') %></td>
+            <td><%= @counts[question.id][option.key] %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+<% end %>

@@ -9,6 +9,15 @@ module Spree
     validates :label, presence: true, length: { maximum: 200 }
     validate :tags_are_valid
 
+    # Comma-separated form field for the tags array.
+    def tags_text
+      Array(tags).join(', ')
+    end
+
+    def tags_text=(text)
+      self.tags = text.to_s.split(',').map(&:strip).reject(&:blank?).uniq
+    end
+
     private
 
     def tags_are_valid

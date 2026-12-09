@@ -9,7 +9,8 @@ module Spree
     has_many :answers, class_name: 'Spree::QuestionAnswer', foreign_key: :question_id,
                        dependent: :delete_all
 
-    accepts_nested_attributes_for :options, allow_destroy: true
+    accepts_nested_attributes_for :options, allow_destroy: true,
+                                            reject_if: ->(attrs) { attrs['id'].blank? && attrs['key'].blank? && attrs['label'].blank? }
 
     validates :prompt, presence: true, length: { maximum: 500 }
     validates :kind, inclusion: { in: KINDS }

@@ -1,0 +1,48 @@
+<% content_for :page_title do %>
+  Questionnaires
+<% end %>
+
+<% content_for :page_actions do %>
+  <%= button_link_to 'New Questionnaire', new_object_url, class: 'btn-success', icon: 'add.svg' %>
+<% end if can? :create, Spree::Questionnaire %>
+
+<% if @questionnaires.any? %>
+  <div class="table-responsive">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Key</th>
+          <th>Status</th>
+          <th>Surface</th>
+          <th>Audience</th>
+          <th>Questions</th>
+          <th class="actions"></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @questionnaires.each do |questionnaire| %>
+          <tr id="<%= spree_dom_id questionnaire %>">
+            <td><%= link_to questionnaire.name, spree.admin_questionnaire_path(questionnaire) %></td>
+            <td><%= questionnaire.key %></td>
+            <td><%= questionnaire.status %></td>
+            <td><%= questionnaire.surface %></td>
+            <td><%= questionnaire.audience&.name || 'Everyone' %></td>
+            <td><%= questionnaire.questions.size %></td>
+            <td class="actions">
+              <span class="d-flex justify-content-end">
+                <%= link_to_edit(questionnaire, no_text: true) if can? :edit, questionnaire %>
+                <%= link_to_delete(questionnaire, no_text: true) if can? :destroy, questionnaire %>
+              </span>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+<% else %>
+  <div class="alert alert-info no-objects-found">
+    No questionnaires found,
+    <%= link_to('add one', new_object_url) if can? :create, Spree::Questionnaire %>!
+  </div>
+<% end %>

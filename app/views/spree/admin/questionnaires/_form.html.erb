@@ -1,0 +1,121 @@
+<% reward = (f.object.reward.is_a?(Hash) ? f.object.reward : {}).stringify_keys %>
+<% answered = f.object.persisted? && f.object.answers.exists? %>
+<div data-hook="admin_questionnaire_form_fields">
+  <div class="row">
+    <div class="col-12 col-md-6">
+      <%= f.field_container :name, class: ['form-group'] do %>
+        <%= f.label :name, 'Name' %>
+        <%= f.text_field :name, class: 'form-control' %>
+        <%= f.error_message_on :name %>
+      <% end %>
+
+      <%= f.field_container :key, class: ['form-group'] do %>
+        <%= f.label :key, 'Key' %>
+        <%= f.text_field :key, class: 'form-control', disabled: f.object.persisted? %>
+        <small class="form-text text-muted">Lowercase letters, digits and underscores. Cannot be changed after creation.</small>
+        <%= f.error_message_on :key %>
+      <% end %>
+
+      <%= f.field_container :position, class: ['form-group'] do %>
+        <%= f.label :position, 'Order' %>
+        <%= f.number_field :position, class: 'form-control' %>
+        <small class="form-text text-muted">Lower numbers are asked first.</small>
+      <% end %>
+    </div>
+
+    <div class="col-12 col-md-6">
+      <%= f.field_container :surface, class: ['form-group'] do %>
+        <%= f.label :surface, 'Surface' %>
+        <%= f.select :surface, Spree::Questionnaire::SURFACES, {}, class: 'custom-select' %>
+        <%= f.error_message_on :surface %>
+      <% end %>
+
+      <%= f.field_container :audience_id, class: ['form-group'] do %>
+        <%= f.label :audience_id, 'Audience' %>
+        <%= f.collection_select :audience_id, Spree::Audience.order(:name), :id, :name,
+                                { include_blank: 'Everyone' }, class: 'custom-select' %>
+      <% end %>
+    </div>
+  </div>
+
+  <h5>Reward</h5>
+  <p class="text-muted">Shown by the client after an answer. Clients may ignore kinds they do not know.</p>
+  <div class="row">
+    <div class="col-12 col-md-3 form-group">
+      <%= label_tag 'questionnaire_reward_kind', 'Kind' %>
+      <%= select_tag 'questionnaire[reward][kind]', options_for_select(Spree::Questionnaire::REWARD_KINDS, reward['kind']), id: 'questionnaire_reward_kind', class: 'custom-select' %>
+    </div>
+    <div class="col-12 col-md-3 form-group">
+      <%= label_tag 'questionnaire_reward_title', 'Title' %>
+      <%= text_field_tag 'questionnaire[reward][title]', reward['title'], id: 'questionnaire_reward_title', class: 'form-control' %>
+    </div>
+    <div class="col-12 col-md-3 form-group">
+      <%= label_tag 'questionnaire_reward_message', 'Message' %>
+      <%= text_field_tag 'questionnaire[reward][message]', reward['message'], id: 'questionnaire_reward_message', class: 'form-control' %>
+    </div>
+    <div class="col-12 col-md-3 form-group">
+      <%= label_tag 'questionnaire_reward_duration_ms', 'Duration (ms, max 5000)' %>
+      <%= text_field_tag 'questionnaire[reward][duration_ms]', reward['duration_ms'], id: 'questionnaire_reward_duration_ms', class: 'form-control' %>
+      <%= hidden_field_tag 'questionnaire[reward][haptic]', '0', id: nil %>
+      <%= check_box_tag 'questionnaire[reward][haptic]', '1', reward['haptic'] == true, id: 'questionnaire_reward_haptic' %>
+      <%= label_tag 'questionnaire_reward_haptic', 'Haptic feedback' %>
+    </div>
+  </div>
+  <%= f.error_message_on :reward %>
+
+  <h5>Questions</h5>
+  <p class="text-muted">
+    Options write the listed tags (comma separated) on whoever picks them.
+    Leave unused rows blank.
+    <% if answered %>Answers exist, so questions and options cannot be removed and option keys are fixed.<% end %>
+  </p>
+  <% qslots = f.object.questions.to_a %>
+  <% qslots += [Spree::Question.new(position: qslots.size)] %>
+  <%= f.fields_for :questions, qslots do |qf| %>
+    <div class="card mb-3"><div class="card-body">
+      <div class="row">
+        <div class="col-12 col-md-8 form-group">
+          <%= qf.label :prompt, 'Question' %>
+          <%= qf.text_field :prompt, class: 'form-control' %>
+        </div>
+        <div class="col-6 col-md-2 form-group">
+          <%= qf.label :kind, 'Choice' %>
+          <%= qf.select :kind, Spree::Question::KINDS, {}, class: 'custom-select' %>
+        </div>
+        <div class="col-6 col-md-2 form-group">
+          <%= qf.hidden_field :position %>
+          <% if qf.object.persisted? && !answered %>
+            <%= qf.check_box :_destroy %>
+            <%= qf.label :_destroy, 'Remove' %>
+          <% end %>
+        </div>
+      </div>
+      <% oslots = qf.object.options.to_a %>
+      <% oslots += Array.new([3 - oslots.size, 1].max) { |i| Spree::QuestionOption.new(position: oslots.size + i) } %>
+      <%= qf.fields_for :options, oslots do |of| %>
+        <% locked = answered && of.object.persisted? %>
+        <div class="row">
+          <div class="col-3 form-group">
+            <%= of.label :key, 'Option key', class: 'sr-only' %>
+            <%= of.text_field :key, class: 'form-control', placeholder: 'key', disabled: locked %>
+          </div>
+          <div class="col-4 form-group">
+            <%= of.label :label, 'Label', class: 'sr-only' %>
+            <%= of.text_field :label, class: 'form-control', placeholder: 'label' %>
+          </div>
+          <div class="col-3 form-group">
+            <%= of.label :tags_text, 'Tags', class: 'sr-only' %>
+            <%= of.text_field :tags_text, class: 'form-control', placeholder: 'tags, comma separated' %>
+          </div>
+          <div class="col-2 form-group">
+            <%= of.hidden_field :position %>
+            <% if of.object.persisted? && !locked %>
+              <%= of.check_box :_destroy %>
+              <%= of.label :_destroy, 'Remove' %>
+            <% end %>
+          </div>
+        </div>
+      <% end %>
+    </div></div>
+  <% end %>
+</div>

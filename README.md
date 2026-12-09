@@ -34,3 +34,5 @@ bundle install
 bundle exec rake test_app
 bundle exec rspec
 ```
+
+Note: on a cold `spec/dummy/tmp/cache` the first admin view render can fail once with a SassC "Incompatible units" error (same as `spree_experiments`); re-run and it passes.
